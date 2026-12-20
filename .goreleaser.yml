@@ -2,7 +2,6 @@ version: 2
 
 before:
   hooks:
-    - go mod tidy
     - go test -short ./...
 
 builds:
@@ -18,7 +17,7 @@ builds:
       - -s -w -X main.version={{.Version}}
 
 archives:
-  - format: binary
+  - formats: [binary]
     name_template: >-
       {{ .ProjectName }}_
       {{- .Version }}_
