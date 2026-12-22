@@ -107,3 +107,4 @@ Aurora MySQL、複数リージョン、ロール別の生成設定とテンプ�
 - [プロバイダーとレジストリの関係](docs/provider-modularity.md)
 - [Agent によるシークレット参照](docs/secrets.md)
 - [開発](docs/development.md)
+- [CI とリリースワークフロー](docs/ci/README.md)
