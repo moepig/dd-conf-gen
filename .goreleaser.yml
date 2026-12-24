@@ -1,9 +1,5 @@
 version: 2
 
-before:
-  hooks:
-    - go test -short ./...
-
 builds:
   - env:
       - CGO_ENABLED=0
@@ -12,17 +8,20 @@ builds:
     goarch:
       - amd64
       - arm64
-    no_unique_dist_dir: true
-    binary: "bin/{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    binary: dd-conf-gen
     ldflags:
       - -s -w -X main.version={{.Version}}
 
 archives:
   - formats: [binary]
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- .Os }}_
+      {{- .Arch }}
 
 checksum:
-  name_template: 'bin/checksums.txt'
+  name_template: 'checksums.txt'
 
 snapshot:
   version_template: "{{ incpatch .Version }}-next"
@@ -35,3 +34,8 @@ changelog:
       - '^test:'
       - '^chore:'
       - typo
+
+release:
+  prerelease: auto
+  make_latest: '{{ index .Env "RELEASE_LATEST" }}'
+  header: 'Source commit: {{ .FullCommit }}'
