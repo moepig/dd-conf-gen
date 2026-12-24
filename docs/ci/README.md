@@ -28,9 +28,7 @@ PR と main への push ではテストと配布用ビルドの検査を行う�
 
 ## リポジトリ内での呼び出しと公開
 
-Release は以下の 2 つのワークフローを workflow_call で呼び出す。
-
-1. [release-plan.yml](../../.github/workflows/release-plan.yml) が履歴と PR を確認する。[配布への影響の判定](../../.github/release/impact.py) では Linux の amd64 と arm64 で選択される Go モジュールとツールチェーンを比較する。配布物に影響しなければ skipped、実装やビルド設定の変更を含めば manual になる。
+1. [release.yml](../../.github/workflows/release.yml) の plan ジョブが起動条件を検証し、履歴と PR を確認する。[配布への影響の判定](../../.github/release/impact.py) では Linux の amd64 と arm64 で選択される Go モジュールとツールチェーンを比較する。配布物に影響しなければ skipped、実装やビルド設定の変更を含めば manual になる。
 2. 公開候補があり mode が check 以外なら [release-publish.yml](../../.github/workflows/release-publish.yml) が CI を呼び出す。テストの成功後に候補版を指定してビルドし、[ファイルとチェックサム](../../.github/release/assets.py) を検証する。公開ジョブは受け取ったファイルを再検証し、contents の書き込み権限でタグと GitHub Release を作成する。
 
 配布物は Linux 向けの実行ファイル 2 件と checksums.txt である。公開に失敗した場合は、[既存のタグ、下書き、添付ファイルの照合条件](../../.github/release/publish.py) を確認してから元の実行を再試行する。

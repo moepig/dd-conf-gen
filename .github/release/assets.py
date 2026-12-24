@@ -4,17 +4,11 @@ import hashlib
 import json
 import os
 import shutil
-import tarfile
-import zipfile
 from pathlib import Path
-
-BINARY = "dd-conf-gen"
 
 
 def expected(version):
-    suffixes = {'linux': ''}
-    return {f"{BINARY}_{version}_{system}_{arch}{ext}" for system, ext in suffixes.items()
-            for arch in ("amd64", "arm64")}
+    return {f"dd-conf-gen_{version}_linux_{arch}" for arch in ("amd64", "arm64")}
 
 
 def sha256(path):
@@ -33,14 +27,6 @@ def verify(directory, version):
         path = directory / name
         if not path.is_file() or not path.stat().st_size or sha256(path) != "sha256:" + digest:
             raise ValueError("Asset checksum mismatch: " + name)
-        if name.endswith(".zip"):
-            with zipfile.ZipFile(path) as archive:
-                if archive.testzip() or BINARY + ".exe" not in archive.namelist():
-                    raise ValueError("Invalid ZIP file")
-        elif name.endswith(".tar.gz"):
-            with tarfile.open(path) as archive:
-                if not archive.getmember(BINARY).size:
-                    raise ValueError("Empty archive binary")
         hashes[name] = "sha256:" + digest
     if hashes.keys() != names:
         raise ValueError("Missing release assets")

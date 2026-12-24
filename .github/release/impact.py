@@ -9,7 +9,6 @@ import tempfile
 from pathlib import Path
 
 TARGETS = [('.', ['linux'], '')]
-DOCKERFILES = []
 
 
 def test_file(path):
@@ -17,7 +16,7 @@ def test_file(path):
 
 
 def dependency_file(path):
-    return path in {"go.mod", "go.sum", *DOCKERFILES}
+    return path in {"go.mod", "go.sum"}
 
 
 def compatible(old, new, sdk=False):
@@ -30,9 +29,7 @@ def compatible(old, new, sdk=False):
                 (a[1] == b[1] or (a[0] > 0 and not sdk)))
 
 
-def selected(root, declared):
-    if not TARGETS:
-        return declared
+def selected(root):
     modules = {}
     for command, systems, tags in TARGETS:
         for system in systems:
@@ -60,16 +57,14 @@ def snapshot(sha):
         manifest = json.loads(subprocess.check_output(
             ["go", "mod", "edit", "-json"], cwd=root, env=dict(os.environ, GOWORK="off")))
         deps = manifest.pop("Require") or []
-        declared = {d["Path"]: d["Version"] for d in deps}
         manifest["direct"] = sorted(d["Path"] for d in deps if not d.get("Indirect"))
         sdk = (manifest.pop("Go"), manifest.pop("Toolchain", "").removeprefix("go"))
-        images = [(root / file).read_text() for file in DOCKERFILES]
-        return manifest, sdk, selected(root, declared), images
+        return manifest, sdk, selected(root)
 
 
 def compare(base, sha, files):
-    before, old_sdk, old, old_images = snapshot(base)
-    after, sdk, new, images = snapshot(sha)
+    before, old_sdk, old = snapshot(base)
+    after, sdk, new = snapshot(sha)
     if before != after or old.keys() != new.keys():
         return "manual", "Module set or build directives changed"
     for a, b in zip(old_sdk, sdk):
@@ -78,10 +73,6 @@ def compare(base, sha, files):
     for key, version in new.items():
         if old[key] != version and not compatible(old[key], version):
             return "manual", "Incompatible or unknown module update"
-    for a, b in zip(old_images, images):
-        digest = r"(?m)^(FROM \S+@sha256:)[a-f0-9]{64}(?=\s|$)"
-        if re.sub(digest, r"\1", a) != re.sub(digest, r"\1", b):
-            return "manual", "Dockerfile changed beyond pinned image digests"
-    if old != new or old_sdk != sdk or old_images != images:
+    if old != new or old_sdk != sdk:
         return "candidate", "Distribution dependencies changed"
     return "skipped", "Distribution dependencies unchanged"

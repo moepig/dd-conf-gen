@@ -50,7 +50,6 @@ def publish(mode, tag, sha, version, previous):
         return output(decision="skipped", reason="main advanced during the build", url="")
 
     notes = "Source commit: " + sha
-    hashes = {}
     hashes = assets.verify(Path("distribution"), version)
     if version not in tags:
         api("git/refs", "POST", ref="refs/tags/" + version, sha=sha)
