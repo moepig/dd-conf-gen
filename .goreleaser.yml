@@ -12,20 +12,17 @@ builds:
     goarch:
       - amd64
       - arm64
-    binary: dd-conf-gen
+    no_unique_dist_dir: true
+    binary: "bin/{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     ldflags:
       - -s -w -X main.version={{.Version}}
 
 archives:
   - formats: [binary]
-    name_template: >-
-      {{ .ProjectName }}_
-      {{- .Version }}_
-      {{- .Os }}_
-      {{- .Arch }}
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
 
 checksum:
-  name_template: 'checksums.txt'
+  name_template: 'bin/checksums.txt'
 
 snapshot:
   version_template: "{{ incpatch .Version }}-next"

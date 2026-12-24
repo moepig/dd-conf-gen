@@ -1,14 +1,9 @@
-"""Compare the modules selected for the shipped targets at two commits."""
+"""Compare the requirements and toolchain declared by the Go module."""
 
 import json
 import os
 import re
 import subprocess
-import tarfile
-import tempfile
-from pathlib import Path
-
-TARGETS = [('.', ['linux'], '')]
 
 
 def test_file(path):
@@ -29,37 +24,14 @@ def compatible(old, new, sdk=False):
                 (a[1] == b[1] or (a[0] > 0 and not sdk)))
 
 
-def selected(root):
-    modules = {}
-    for command, systems, tags in TARGETS:
-        for system in systems:
-            for arch in ("amd64", "arm64"):
-                env = dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0", GOWORK="off")
-                lines = subprocess.check_output([
-                    "go", "list", "-mod=readonly", "-deps", "-tags=" + tags,
-                    "-f", "{{if .Module}}{{if .Module.Version}}{{.Module.Path}} {{.Module.Version}}{{end}}{{end}}",
-                    command], cwd=root, env=env, text=True)
-                for line in lines.splitlines():
-                    if line:
-                        name, version = line.split()
-                        modules[command, system, arch, name] = version
-    return modules
-
-
 def snapshot(sha):
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        with subprocess.Popen(["git", "archive", sha], stdout=subprocess.PIPE) as proc:
-            with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
-                archive.extractall(root, filter="data")
-            if proc.wait():
-                raise RuntimeError("Cannot read Git tree")
-        manifest = json.loads(subprocess.check_output(
-            ["go", "mod", "edit", "-json"], cwd=root, env=dict(os.environ, GOWORK="off")))
-        deps = manifest.pop("Require") or []
-        manifest["direct"] = sorted(d["Path"] for d in deps if not d.get("Indirect"))
-        sdk = (manifest.pop("Go"), manifest.pop("Toolchain", "").removeprefix("go"))
-        return manifest, sdk, selected(root)
+    mod = subprocess.check_output(["git", "show", sha + ":go.mod"])
+    manifest = json.loads(subprocess.check_output(
+        ["go", "mod", "edit", "-json", "/dev/stdin"], input=mod, env=dict(os.environ, GOWORK="off")))
+    deps = manifest.pop("Require") or []
+    manifest["direct"] = sorted(d["Path"] for d in deps if not d.get("Indirect"))
+    sdk = (manifest.pop("Go"), manifest.pop("Toolchain", "").removeprefix("go"))
+    return manifest, sdk, {d["Path"]: d["Version"] for d in deps}
 
 
 def compare(base, sha, files):
@@ -74,5 +46,5 @@ def compare(base, sha, files):
         if old[key] != version and not compatible(old[key], version):
             return "manual", "Incompatible or unknown module update"
     if old != new or old_sdk != sdk:
-        return "candidate", "Distribution dependencies changed"
-    return "skipped", "Distribution dependencies unchanged"
+        return "candidate", "Compatible dependency update"
+    return "skipped", "Dependency versions unchanged"
