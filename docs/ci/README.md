@@ -9,7 +9,7 @@ PR と main への push ではテストと配布用ビルドの検査を行う�
 | mode | 処理 |
 | --- | --- |
 | check | 前回の安定版からの差分を調べ、公開候補と理由を返す。公開ジョブは実行しない |
-| weekly | 同じ条件で判定し、候補があればテストとビルドを経て次の patch を公開する。公開前に main が進んでいれば見送る |
+| weekly | 同じ条件で判定し、候補があればテストとビルドを経て次の patch を公開する。タグ作成前に main が進んでいれば見送る |
 
 呼び出し元は実行 ID から終了状態を確認し、成功した試行の成果物を取得する。成果物名は初回が release-result-1 であり、再実行時は末尾が試行番号になる。保存期間は 14 日間である。result.json に mode、sha、previous、version、decision、reason、url を記録する。candidate は公開候補を表す。公開完了は published と公開先の URL で確認する。
 
@@ -28,12 +28,10 @@ PR と main への push ではテストと配布用ビルドの検査を行う�
 
 ## リポジトリ内での呼び出しと公開
 
-Release は以下の 2 つのワークフローを workflow_call で呼び出す。
+1. [release.yml](../../.github/workflows/release.yml) の plan ジョブが起動条件を検証し、履歴と PR を確認する。[依存更新の判定](../../.github/release/impact.py) では go.mod のモジュールとツールチェーンを比較する。テスト専用の依存や間接依存の互換更新も候補になる。go.sum だけの変更は skipped、実装やビルド設定の変更、互換性を確認できない更新は manual になる。
+2. 公開候補があり mode が check 以外なら、Release が CI を呼び出す。テスト成功後にタグを作成または検証し、[release-publish.yml](../../.github/workflows/release-publish.yml) に渡す。GoReleaser はそのタグからビルドし、GitHub Release に配布物を添付する。
 
-1. [release-plan.yml](../../.github/workflows/release-plan.yml) が履歴と PR を確認する。[配布への影響の判定](../../.github/release/impact.py) では Linux の amd64 と arm64 で選択される Go モジュールとツールチェーンを比較する。配布物に影響しなければ skipped、実装やビルド設定の変更を含めば manual になる。
-2. 公開候補があり mode が check 以外なら [release-publish.yml](../../.github/workflows/release-publish.yml) が CI を呼び出す。テストの成功後に候補版を指定してビルドし、[ファイルとチェックサム](../../.github/release/assets.py) を検証する。公開ジョブは受け取ったファイルを再検証し、contents の書き込み権限でタグと GitHub Release を作成する。
-
-配布物は Linux 向けの実行ファイル 2 件と checksums.txt である。公開に失敗した場合は、[既存のタグ、下書き、添付ファイルの照合条件](../../.github/release/publish.py) を確認してから元の実行を再試行する。
+配布物は Linux 向けの実行ファイル 2 件と checksums.txt である。タグ作成後に失敗した場合は、対象 SHA、下書き、添付ファイルのチェックサムを照合し、不足分だけを手動で復旧する。
 
 ## 開発者が起動する場合
 

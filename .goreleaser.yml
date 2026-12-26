@@ -1,9 +1,5 @@
 version: 2
 
-before:
-  hooks:
-    - go test -short ./...
-
 builds:
   - env:
       - CGO_ENABLED=0
@@ -38,3 +34,8 @@ changelog:
       - '^test:'
       - '^chore:'
       - typo
+
+release:
+  prerelease: auto
+  make_latest: '{{ index .Env "RELEASE_LATEST" }}'
+  header: 'Source commit: {{ .FullCommit }}'
