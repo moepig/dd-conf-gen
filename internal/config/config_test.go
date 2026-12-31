@@ -53,7 +53,7 @@ outputs:
       resource_name: production_redis
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		cfg, err := LoadGenConfig(tmpfile)
 		require.NoError(t, err)
@@ -73,7 +73,7 @@ outputs:
       resource_name: test
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		_, err := LoadGenConfig(tmpfile)
 		assert.Error(t, err)
@@ -87,7 +87,7 @@ outputs:
     region: us-east-1
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		_, err := LoadGenConfig(tmpfile)
 		assert.Error(t, err)
@@ -109,7 +109,7 @@ outputs:
       resource_name: duplicate
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		_, err := LoadGenConfig(tmpfile)
 		assert.Error(t, err)
@@ -128,7 +128,7 @@ outputs:
       resource_name: nonexistent_resource
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		_, err := LoadGenConfig(tmpfile)
 		assert.Error(t, err)
@@ -224,7 +224,7 @@ outputs:
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
 				tmpfile := createTempFile(t, tc.content)
-				defer os.Remove(tmpfile)
+				defer func() { _ = os.Remove(tmpfile) }()
 
 				_, err := LoadGenConfig(tmpfile)
 				assert.Error(t, err)
@@ -242,7 +242,7 @@ outputs:
 	t.Run("invalid yaml", func(t *testing.T) {
 		content := `invalid: yaml: content: [[[`
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		_, err := LoadGenConfig(tmpfile)
 		assert.Error(t, err)
@@ -318,7 +318,7 @@ outputs:
       resource_name: complex_resource
 `
 		tmpfile := createTempFile(t, content)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		cfg, err := LoadGenConfig(tmpfile)
 		require.NoError(t, err)

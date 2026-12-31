@@ -25,7 +25,7 @@ func renderForTest(path string, data TemplateData) ([]byte, error) {
 func TestCompiledTemplateConcurrentRendering(t *testing.T) {
 	t.Parallel()
 	path := createTempFile(t, "{{range .Resources}}{{.Host}}{{end}}")
-	t.Cleanup(func() { os.Remove(path) })
+	t.Cleanup(func() { _ = os.Remove(path) })
 	compiled, err := Compile(context.Background(), path)
 	require.NoError(t, err)
 	for _, host := range []string{"first", "second", "third"} {
@@ -75,7 +75,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -110,7 +110,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -147,7 +147,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -187,7 +187,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -219,7 +219,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -248,7 +248,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{
@@ -286,7 +286,7 @@ instances:
 	t.Run("invalid template syntax", func(t *testing.T) {
 		templateContent := `{{ .InvalidSyntax {{ }}`
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{}
 
@@ -298,7 +298,7 @@ instances:
 	t.Run("template execution error", func(t *testing.T) {
 		templateContent := `{{ .NonexistentField.SubField }}`
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{}
 
@@ -316,7 +316,7 @@ instances:
 {{- end }}
 `
 		tmpfile := createTempFile(t, templateContent)
-		defer os.Remove(tmpfile)
+		defer func() { _ = os.Remove(tmpfile) }()
 
 		data := TemplateData{
 			Resources: []providers.Resource{},
@@ -338,7 +338,7 @@ func TestRendererMissingMapKey(t *testing.T) {
 	for _, field := range []string{"Tags.missing", "Metadata.ClustrName"} {
 		t.Run(field, func(t *testing.T) {
 			path := createTempFile(t, "prefix{{range .Resources}}{{."+field+"}}{{end}}")
-			t.Cleanup(func() { os.Remove(path) })
+			t.Cleanup(func() { _ = os.Remove(path) })
 			result, err := renderForTest(path, TemplateData{Resources: []providers.Resource{{Tags: map[string]string{}, Metadata: map[string]interface{}{"ClusterName": "redis"}}}})
 			require.ErrorContains(t, err, "map has no entry for key")
 			assert.Nil(t, result)
@@ -349,7 +349,7 @@ func TestRendererMissingMapKey(t *testing.T) {
 // Renders an index lookup for an absent tag in a conditional and requires the absent branch without an error.
 func TestRendererOptionalTag(t *testing.T) {
 	path := createTempFile(t, `{{range .Resources}}{{if index .Tags "optional"}}present{{else}}absent{{end}}{{end}}`)
-	t.Cleanup(func() { os.Remove(path) })
+	t.Cleanup(func() { _ = os.Remove(path) })
 	result, err := renderForTest(path, TemplateData{Resources: []providers.Resource{{Tags: map[string]string{}}}})
 	require.NoError(t, err)
 	assert.Equal(t, "absent", string(result))
@@ -358,7 +358,7 @@ func TestRendererOptionalTag(t *testing.T) {
 // Overwrites a template file after compilation and requires rendering to retain the compiled content.
 func TestCompiledTemplateUsesValidatedSource(t *testing.T) {
 	path := createTempFile(t, "validated")
-	t.Cleanup(func() { os.Remove(path) })
+	t.Cleanup(func() { _ = os.Remove(path) })
 	compiled, err := Compile(context.Background(), path)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(path, []byte("{{"), 0600))

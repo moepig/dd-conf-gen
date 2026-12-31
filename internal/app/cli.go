@@ -58,16 +58,18 @@ func (app *application) runCLI(ctx context.Context, args []string, stdout, stder
 		return 2
 	}
 	if flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "Error: positional arguments are not supported")
+		_, _ = fmt.Fprintln(stderr, "Error: positional arguments are not supported")
 		flags.Usage()
 		return 2
 	}
 	if *showVersion {
-		fmt.Fprintln(stdout, app.version)
+		if _, err := fmt.Fprintln(stdout, app.version); err != nil {
+			return 1
+		}
 		return 0
 	}
 	if *timeout <= 0 {
-		fmt.Fprintln(stderr, "Error: -timeout must be positive")
+		_, _ = fmt.Fprintln(stderr, "Error: -timeout must be positive")
 		return 1
 	}
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
@@ -75,7 +77,7 @@ func (app *application) runCLI(ctx context.Context, args []string, stdout, stder
 	logger := slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: logLevel}))
 	ctx = logging.WithLogger(ctx, logger)
 	if *configPath == "" {
-		fmt.Fprintln(stderr, "Error: -config option is required")
+		_, _ = fmt.Fprintln(stderr, "Error: -config option is required")
 		flags.Usage()
 		return 1
 	}

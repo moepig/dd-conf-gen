@@ -81,8 +81,8 @@ func writeTemporaryFile(target string, content []byte, mode *os.FileMode) error 
 	if err != nil {
 		return fmt.Errorf("failed to create temporary output file: %w", err)
 	}
-	defer os.Remove(temp.Name())
-	defer temp.Close()
+	defer func() { _ = os.Remove(temp.Name()) }()
+	defer func() { _ = temp.Close() }()
 	if _, err := temp.Write(content); err != nil {
 		return fmt.Errorf("failed to write temporary output file: %w", err)
 	}

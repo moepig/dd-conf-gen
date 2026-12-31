@@ -360,12 +360,13 @@ func TestProvider_DiscoverIncompleteResponses(t *testing.T) {
 			if name != "nil tagging response" {
 				mapping := taggingtypes.ResourceTagMapping{}
 				expectedError = "resource mapping has no ARN"
-				if name == "empty ARN" {
+				switch name {
+				case "empty ARN":
 					mapping.ResourceARN = aws.String("")
-				} else if name == "missing group ID" {
+				case "missing group ID":
 					mapping.ResourceARN = aws.String("arn:aws:elasticache:us-east-1:123456789012:replicationgroup:")
 					expectedError = "resource mapping ARN has no replication group ID"
-				} else if name == "nil describe response" {
+				case "nil describe response":
 					mapping.ResourceARN = aws.String("arn:aws:elasticache:us-east-1:123456789012:replicationgroup:cluster")
 					expectedError = "empty response describing replication groups"
 					client.On("DescribeReplicationGroups", mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()

@@ -76,7 +76,7 @@ func (p *Provider) discover(ctx context.Context, settings discoveryConfig) ([]pr
 		}
 		id := aws.ToString(cluster.DBClusterIdentifier)
 		if id == "" {
-			return nil, fmt.Errorf("Aurora MySQL cluster has no identifier")
+			return nil, fmt.Errorf("discovered Aurora MySQL cluster has no identifier")
 		}
 		instances, err := describeInstances(ctx, client, id)
 		if err != nil {

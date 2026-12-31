@@ -98,8 +98,8 @@ func TestCLISignals(t *testing.T) {
 			require.NoError(t, cmd.Start())
 			t.Cleanup(func() {
 				if cmd.ProcessState == nil {
-					cmd.Process.Kill()
-					cmd.Wait()
+					_ = cmd.Process.Kill()
+					_ = cmd.Wait()
 				}
 			})
 			line, err := bufio.NewReader(stdout).ReadString('\n')
@@ -124,7 +124,7 @@ func TestSignalCLIProcess(t *testing.T) {
 	app, p := newTestApplication(t)
 	p.On("Prepare", mock.Anything).Return(nil).Once()
 	p.On("Discover", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
-		fmt.Fprintln(os.Stdout, "ready")
+		_, _ = fmt.Fprintln(os.Stdout, "ready")
 		<-args.Get(0).(context.Context).Done()
 	}).Return(nil, context.Canceled).Once()
 	os.Exit(app.runWithSignals([]string{"-config", os.Getenv("DD_CONF_GEN_SIGNAL_CONFIG")}, os.Stdout, os.Stderr))
