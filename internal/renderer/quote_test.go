@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/moepig/dd-conf-gen/internal/providers"
 	"github.com/stretchr/testify/assert"
@@ -40,4 +41,26 @@ func TestQuoteRoundTrip(t *testing.T) {
 			assert.Equal(t, map[string]interface{}{"value": value}, decoded)
 		})
 	}
+}
+
+func FuzzTagConfiguration(f *testing.F) {
+	path := filepath.Join(f.TempDir(), "tags.tmpl")
+	require.NoError(f, os.WriteFile(path, []byte("tags:\n{{ range $key, $value := (index .Resources 0).Tags }}  {{ $key | quote }}: {{ $value | quote }}\n{{ end }}"), 0600))
+	compiled, err := Compile(context.Background(), path)
+	require.NoError(f, err)
+	f.Add("env", "00123")
+	f.Add("true", "x:\nother: false")
+	f.Add("地域", "")
+	f.Fuzz(func(t *testing.T, key, value string) {
+		if key == "" || len(key) > 128 || len(value) > 256 || !utf8.ValidString(key) || !utf8.ValidString(value) {
+			return
+		}
+		tags := map[string]string{"service": "db", key: value}
+		data, err := compiled.Render(context.Background(), TemplateData{Resources: []providers.Resource{{Tags: tags}}})
+		require.NoError(t, err)
+		var got map[string]any
+		require.NoError(t, yaml.Unmarshal(data, &got))
+		expected := map[string]any{"service": "db", key: value}
+		require.Equal(t, map[string]any{"tags": expected}, got)
+	})
 }
